@@ -53,19 +53,24 @@ export const SQL_INJECTION_PAYLOADS: InjectionPayload[] = [
 
 /** DB error fingerprints by engine. */
 export const SQL_ERROR_SIGNALS: RegExp[] = [
-  /SQLITE_ERROR|SQLITE_CONSTRAINT/i,
-  /syntax error at or near/i,               // PostgreSQL
+  /\bSQLITE_(?:ERROR|CONSTRAINT)\b/i,
+  // PostgreSQL quotes the offending identifier; prose like "syntax error at or
+  // near line 4" or docs quoting the phrase stay clean.
+  /syntax error at or near ["“]/i,        // PostgreSQL
   /unterminated quoted string|quoted string not properly ended/i, // pg / oracle
   /you have an error in your sql syntax/i,  // MySQL
   /ORA-\d{5}/i,                             // Oracle
-  /unclosed quotation mark after the character string/i, // MSSQL
+  // MSSQL names the offending string literal.
+  /unclosed quotation mark after the character string ["']/i,
   /near ".*?": syntax error/i,              // SQLite raw message
   // MariaDB phrases the 1064 syntax error differently from MySQL; anchor on
   // the server-name wording so ordinary "check the manual" prose stays clean.
   /check the manual that corresponds to your MariaDB server version/i, // MariaDB
-  /ERROR:\s+unimplemented:|invalid syntax: statement ignored/i, // CockroachDB
+  // CockroachDB trails the detail after a colon; a bare "statement ignored"
+  // in linter or log prose stays clean.
+  /ERROR:\s+unimplemented:|invalid syntax: statement ignored:/i,
   /Dynamic SQL Error|Token unknown - line \d+, column \d+/i, // Firebird / InterBase
-  /SQLCODE\s*=\s*-\d+,\s*SQLSTATE\s*=\s*[0-9A-Z]{5}/i, // IBM Db2
+  /SQLCODE\s*=\s*-\d+,\s*SQLSTATE\s*=\s*[0-9A-Z]{5}(?![0-9A-Z])/i, // IBM Db2
   /(?:SYNTAX_ERROR|SYNTAX ERROR):\s*line \d+:\d+:/i, // Trino / Presto
   /line \d+:\d+: mismatched input/i,        // Trino / Presto parser detail
 ];
